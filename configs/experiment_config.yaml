@@ -1,0 +1,43 @@
+# LoRA Sensitivity Analysis - Experiment Configuration
+
+model:
+  base_model: "Qwen/Qwen2-7B"
+  trust_remote_code: true
+
+datasets:
+  - name: "Alpaca-GPT4-zh"
+    path: "llamafactory/alpaca_gpt4_zh"
+  - name: "ShareGPT"
+    path: "llamafactory/sharegpt"
+
+# LoRA hyperparameter grid
+lora_grid:
+  rank: [4, 8, 16, 32, 64]        # r
+  alpha:                           # alpha = factor * rank
+    - 1.0   # alpha = rank
+    - 2.0   # alpha = 2 * rank
+  target_modules:
+    - "q_proj,k_proj,v_proj"                  # QKV only
+    - "q_proj,k_proj,v_proj,o_proj"           # Attention only
+    - "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj"  # All Linear
+
+training:
+  num_epochs: 3
+  per_device_batch_size: 4
+  gradient_accumulation_steps: 4
+  learning_rate: 2.0e-4
+  lr_scheduler: "cosine"
+  warmup_ratio: 0.1
+  bf16: true
+  logging_steps: 10
+  save_strategy: "epoch"
+
+evaluation:
+  metrics: ["bleu", "rouge"]
+  per_device_eval_batch_size: 8
+
+# Output
+output_dir: "./outputs/lora_sensitivity"
+wandb_project: "lora-sensitivity-analysis"
+seed: 42
+max_parallel_jobs: 4   # GPU count
